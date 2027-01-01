@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juego de la Vida Deluxe</title>
+    <style>
+        :root {
+            --primary-color: #007bff;
+            --primary-hover-color: #0056b3;
+            --secondary-color: #6c757d;
+            --secondary-hover-color: #5a6268;
+            
+            --cell-alive-color: #333;
+            --cell-dead-color: #fff;
+            --cell-border-color: #e0e0e0;
+            --cell-drawing-preview-color: #77aaff;
+
+            --panel-bg-color: #f8f9fa;
+            --body-bg-color: #e9ecef;
+            --text-color: #343a40;
+            --text-muted-color: #6c757d;
+            --border-color: #ced4da;
+            --input-bg-color: #fff;
+            --input-text-color: #495057;
+            --control-group-bg: #fff;
+
+            --border-radius: 6px;
+            --box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            --box-shadow-light: 0 2px 6px rgba(0,0,0,0.07);
+        }
+
+        body.night-mode {
+            --primary-color: #0096c7; /* Un azul más brillante para modo noche */
+            --primary-hover-color: #0077b6;
+            --secondary-color: #4a5568; 
+            --secondary-hover-color: #2d3748;
+
+            --cell-alive-color: #00e676; /* Verde neón para celdas vivas */
+            --cell-dead-color: #2d3748;  /* Gris oscuro para celdas muertas */
+            --cell-border-color: #4a5568; /* Borde más oscuro */
+            --cell-drawing-preview-color: #4299e1; /* Azul más brillante para preview */
+
+            --panel-bg-color: #1a202c;    /* Fondo del panel oscuro */
+            --body-bg-color: #121212;     /* Fondo del body muy oscuro */
+            --text-color: #e2e8f0;        /* Texto claro */
+            --text-muted-color: #a0aec0;
+            --border-color: #4a5568;
+            --input-bg-color: #2d3748;
+            --input-text-color: #e2e8f0;
+            --control-group-bg: #2d3748;
+
+
+            --box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            --box-shadow-light: 0 2px 6px rgba(0,0,0,0.3);
+        }
+
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            margin: 0;
+            height: 100vh;
+            background-color: var(--body-bg-color);
+            color: var(--text-color);
+            overflow: hidden;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+        }
+
+        #game-area {
+            flex-grow: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 25px;
+            overflow: auto;
+            background-color: var(--body-bg-color); /* Para que coincida con el fondo general o sea ligeramente diferente */
+            transition: background-color 0.3s ease;
+        }
+
+        #game-table {
+            border-collapse: collapse;
+            box-shadow: var(--box-shadow);
+            background-color: var(--cell-dead-color); /* Para que los bordes se vean bien */
+            transition: background-color 0.3s ease;
+        }
+
+        #game-table td {
+            width: 16px;
+            height: 16px;
+            border: 1px solid var(--cell-border-color);
+            background-color: var(--cell-dead-color);
+            cursor: pointer;
+            transition: background-color 0.1s ease-in-out, border-color 0.3s ease;
+        }
+
+        #game-table td.alive {
+            background-color: var(--cell-alive-color);
+        }
+
+        #game-table td.drawing-preview {
+            background-color: var(--cell-drawing-preview-color) !important;
+            opacity: 0.8;
+        }
+
+
+        #control-panel {
+            width: 300px;
+            min-width: 280px;
+            padding: 25px;
+            background-color: var(--panel-bg-color);
+            border-left: 1px solid var(--border-color);
+            box-shadow: -3px 0 10px rgba(0,0,0,0.08);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow-y: auto;
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+        
+        #control-panel h2 {
+            margin-top: 0;
+            margin-bottom: 15px;
+            color: var(--primary-color);
+            text-align: center;
+            font-size: 1.6em;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 10px;
+            transition: color 0.3s ease, border-color 0.3s ease;
+        }
+
+        .control-group {
+            background-color: var(--control-group-bg);
+            padding: 15px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow-light);
+            border: 1px solid var(--border-color);
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+        
+        .control-group legend, .control-group label {
+            font-weight: 600;
+            color: var(--text-color);
+            margin-bottom: 8px;
+            display: block;
+            transition: color 0.3s ease;
+        }
+
+        .control-group input[type="number"],
+        .control-group input[type="range"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            font-size: 0.95em;
+            background-color: var(--input-bg-color);
+            color: var(--input-text-color);
+            transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+        }
+        
+        .control-group input[type="range"] {
+            padding: 0;
+        }
+        /* Estilos específicos para el thumb del range en modo noche si es necesario */
+        body.night-mode .control-group input[type="range"]::-webkit-slider-thumb {
+            background: var(--primary-color);
+        }
+        body.night-mode .control-group input[type="range"]::-moz-range-thumb {
+            background: var(--primary-color);
+        }
+
+
+        .control-group output {
+            font-size: 0.9em;
+            color: var(--text-muted-color);
+            background-color: var(--body-bg-color); /* Usar el fondo del body para que se integre */
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: inline-block;
+            min-width: 30px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+            transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .slider-container input[type="range"] {
+            flex-grow: 1;
+        }
+
+
+        button {
+            padding: 12px 18px;
+            background-color: var(--primary-color);
+            color: white; /* El texto de los botones primarios suele ser blanco en ambos modos */
+            border: none;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            transition: background-color 0.2s ease-in-out, transform 0.1s ease;
+            font-weight: 500;
+            font-size: 0.95em;
+        }
+        button.secondary { /* Para botones con estilo secundario, como el de modo noche */
+             background-color: var(--secondary-color);
+        }
+        button.secondary:hover {
+             background-color: var(--secondary-hover-color);
+        }
+
+
+        button:hover {
+            background-color: var(--primary-hover-color);
+            transform: translateY(-1px);
+        }
+        
+        button:active {
+            transform: translateY(0px);
+        }
+
+        button:disabled {
+            background-color: #adb5bd; /* Un gris neutro para deshabilitado */
+            color: #6c757d;
+            cursor: not-allowed;
+            transform: none;
+        }
+        body.night-mode button:disabled {
+            background-color: #4a5568;
+            color: #a0aec0;
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .button-group button, #apply-config-btn {
+            width: 100%;
+        }
+        
+        #apply-config-btn {
+            background-color: #28a745;
+        }
+        #apply-config-btn:hover {
+            background-color: #218838;
+        }
+        body.night-mode #apply-config-btn {
+            background-color: #38a169; /* Verde más brillante para modo noche */
+        }
+        body.night-mode #apply-config-btn:hover {
+            background-color: #2f855a;
+        }
+
+
+        #clear-btn {
+            background-color: #dc3545;
+        }
+        #clear-btn:hover {
+            background-color: #c82333;
+        }
+        body.night-mode #clear-btn {
+            background-color: #e53e3e; /* Rojo más brillante para modo noche */
+        }
+        body.night-mode #clear-btn:hover {
+            background-color: #c53030;
+        }
+
+         #random-btn {
+            background-color: #ffc107;
+            color: #212529;
+        }
+        #random-btn:hover {
+            background-color: #e0a800;
+        }
+        body.night-mode #random-btn {
+            background-color: #ecc94b; /* Amarillo más brillante para modo noche */
+            color: #1a202c;
+        }
+        body.night-mode #random-btn:hover {
+            background-color: #d69e2e;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div id="game-area">
+            <table id="game-table"></table>
+        </div>
+
+        <div id="control-panel">
+            <h2>Juego de la Vida</h2>
+            
+            <button id="toggle-theme-btn" class="secondary" style="width:100%; margin-bottom: 10px;">Modo Noche</button>
+
+            <fieldset class="control-group">
+                <legend>Configuración de Rejilla</legend>
+                <div>
+                    <label for="rows-input">Filas (5-100):</label>
+                    <input type="number" id="rows-input" value="30" min="5" max="100">
+                </div>
+                <div style="margin-top: 10px;">
+                    <label for="cols-input">Columnas (5-100):</label>
+                    <input type="number" id="cols-input" value="50" min="5" max="100">
+                </div>
+                 <button id="apply-config-btn" style="margin-top: 15px;">Aplicar Rejilla</button>
+            </fieldset>
+
+            <fieldset class="control-group">
+                <legend>Simulación</legend>
+                <div class="slider-container">
+                    <label for="speed-slider" style="margin-bottom:0;">Velocidad:</label>
+                    <input type="range" id="speed-slider" min="50" max="1000" value="200" step="50">
+                    <output id="speed-output">200</output>
+                    <span>ms</span>
+                </div>
+                <div class="button-group" style="margin-top: 15px;">
+                    <button id="start-pause-btn">Iniciar</button>
+                    <button id="next-step-btn">Paso Único</button>
+                </div>
+                <div class="button-group" style="margin-top: 10px;">
+                    <button id="clear-btn">Limpiar</button>
+                    <button id="random-btn">Aleatorio</button>
+                </div>
+            </fieldset>
+        </div>
+    </div>
+
+    <script>
+        const gameTable = document.getElementById('game-table');
+        const rowsInput = document.getElementById('rows-input');
+        const colsInput = document.getElementById('cols-input');
+        const applyConfigBtn = document.getElementById('apply-config-btn');
+        const speedSlider = document.getElementById('speed-slider');
+        const speedOutput = document.getElementById('speed-output');
+        const startPauseBtn = document.getElementById('start-pause-btn');
+        const nextStepBtn = document.getElementById('next-step-btn');
+        const clearBtn = document.getElementById('clear-btn');
+        const randomBtn = document.getElementById('random-btn');
+        const toggleThemeBtn = document.getElementById('toggle-theme-btn'); // Nuevo botón
+
+        let rows = parseInt(rowsInput.value);
+        let cols = parseInt(colsInput.value);
+        let speed = parseInt(speedSlider.value);
+        let grid = [];
+        let cells = [];
+        let isRunning = false;
+        let intervalId = null;
+
+        let isDrawing = false;
+        let cellsToActivateOnMouseUp = new Set();
+
+        // --- Funciones de Tema ---
+        function applyTheme(theme) {
+            if (theme === 'night') {
+                document.body.classList.add('night-mode');
+                toggleThemeBtn.textContent = 'Modo Día';
+            } else {
+                document.body.classList.remove('night-mode');
+                toggleThemeBtn.textContent = 'Modo Noche';
+            }
+        }
+
+        function toggleTheme() {
+            const currentTheme = document.body.classList.contains('night-mode') ? 'night' : 'day';
+            const newTheme = currentTheme === 'day' ? 'night' : 'day';
+            applyTheme(newTheme);
+            localStorage.setItem('gameOfLifeTheme', newTheme);
+        }
+        
+        toggleThemeBtn.addEventListener('click', toggleTheme);
+
+        // Cargar tema guardado al inicio
+        function loadSavedTheme() {
+            const savedTheme = localStorage.getItem('gameOfLifeTheme');
+            if (savedTheme) {
+                applyTheme(savedTheme);
+            } else {
+                // Opcional: detectar preferencia del sistema operativo
+                if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    applyTheme('night');
+                    localStorage.setItem('gameOfLifeTheme', 'night'); // Guardar para consistencia
+                } else {
+                     applyTheme('day'); // Default al modo día si no hay nada
+                }
+            }
+        }
+
+
+        // --- Resto del código del juego (sin cambios, solo se añade la llamada a loadSavedTheme) ---
+
+        function createGrid() {
+            grid = [];
+            cells = [];
+            gameTable.innerHTML = '';
+            cellsToActivateOnMouseUp.clear(); 
+
+            for (let r = 0; r < rows; r++) {
+                const row = [];
+                const tr = document.createElement('tr');
+                const cellRow = [];
+                for (let c = 0; c < cols; c++) {
+                    row.push(0);
+                    const td = document.createElement('td');
+                    td.dataset.row = r;
+                    td.dataset.col = c;
+                    tr.appendChild(td);
+                    cellRow.push(td);
+                }
+                grid.push(row);
+                cells.push(cellRow);
+                gameTable.appendChild(tr);
+            }
+            renderGrid();
+        }
+        
+        gameTable.addEventListener('mousedown', handleMouseDown);
+        gameTable.addEventListener('mousemove', handleMouseMove);
+        document.addEventListener('mouseup', handleMouseUp); 
+        gameTable.addEventListener('mouseleave', (e) => {
+            if (isDrawing) {
+                handleMouseUp(e); 
+            }
+        });
+
+
+        function handleMouseDown(event) {
+            if (event.target.tagName !== 'TD') return;
+            event.preventDefault();
+            isDrawing = true;
+            const r = parseInt(event.target.dataset.row);
+            const c = parseInt(event.target.dataset.col);
+            addCellToDrawingPreview(r, c, event.target);
+        }
+
+        function handleMouseMove(event) {
+            if (!isDrawing || event.target.tagName !== 'TD') return;
+            const r = parseInt(event.target.dataset.row);
+            const c = parseInt(event.target.dataset.col);
+            addCellToDrawingPreview(r, c, event.target);
+        }
+        
+        function addCellToDrawingPreview(r, c, cellElement) {
+            const cellKey = `${r}-${c}`;
+            if (cells[r] && cells[r][c] && !cellsToActivateOnMouseUp.has(cellKey)) { // Chequeo extra de existencia
+                cellsToActivateOnMouseUp.add(cellKey);
+                cellElement.classList.add('drawing-preview');
+            }
+        }
+
+        function handleMouseUp(event) {
+            if (!isDrawing) return;
+            isDrawing = false;
+
+            cellsToActivateOnMouseUp.forEach(key => {
+                const [rStr, cStr] = key.split('-');
+                const r = parseInt(rStr);
+                const c = parseInt(cStr);
+                if (grid[r] && grid[r][c] !== undefined) {
+                    grid[r][c] = 1; 
+                    cells[r][c].classList.remove('drawing-preview');
+                    renderCell(r, c); 
+                }
+            });
+            cellsToActivateOnMouseUp.clear();
+        }
+
+
+        function renderGrid() {
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    renderCell(r, c);
+                }
+            }
+        }
+
+        function renderCell(r, c) {
+            const cellElement = cells[r][c];
+            cellElement.classList.remove('drawing-preview');
+            if (grid[r][c]) {
+                cellElement.classList.add('alive');
+            } else {
+                cellElement.classList.remove('alive');
+            }
+        }
+
+        function countLiveNeighbors(r, c) {
+            let count = 0;
+            for (let i = -1; i <= 1; i++) {
+                for (let j = -1; j <= 1; j++) {
+                    if (i === 0 && j === 0) continue;
+                    const nr = r + i;
+                    const nc = c + j;
+                    if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && grid[nr][nc]) {
+                        count++;
+                    }
+                }
+            }
+            return count;
+        }
+
+        function nextGeneration() {
+            const newGrid = grid.map(arr => [...arr]);
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const liveNeighbors = countLiveNeighbors(r, c);
+                    const cellIsAlive = grid[r][c];
+                    if (cellIsAlive) {
+                        if (liveNeighbors < 2 || liveNeighbors > 3) {
+                            newGrid[r][c] = 0;
+                        }
+                    } else {
+                        if (liveNeighbors === 3) {
+                            newGrid[r][c] = 1;
+                        }
+                    }
+                }
+            }
+            grid = newGrid;
+            renderGrid();
+        }
+
+        function startGame() {
+            if (isRunning) return;
+            isRunning = true;
+            startPauseBtn.textContent = 'Pausar';
+            nextStepBtn.disabled = true;
+            applyConfigBtn.disabled = true;
+            rowsInput.disabled = true;
+            colsInput.disabled = true;
+            intervalId = setInterval(nextGeneration, speed);
+        }
+
+        function pauseGame() {
+            if (!isRunning && intervalId === null) return;
+            isRunning = false;
+            startPauseBtn.textContent = 'Reanudar';
+            nextStepBtn.disabled = false;
+            applyConfigBtn.disabled = false;
+            rowsInput.disabled = false;
+            colsInput.disabled = false;
+            clearInterval(intervalId);
+            intervalId = null;
+        }
+        
+        function handleStartPause() {
+            if (isRunning) {
+                pauseGame();
+            } else {
+                startGame();
+            }
+        }
+
+        function clearGrid() {
+            if (isRunning) pauseGame();
+            startPauseBtn.textContent = 'Iniciar';
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    grid[r][c] = 0;
+                }
+            }
+            renderGrid();
+        }
+
+        function randomizeGrid() {
+            if (isRunning) pauseGame();
+            startPauseBtn.textContent = 'Iniciar';
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    grid[r][c] = Math.random() > 0.75 ? 1 : 0;
+                }
+            }
+            renderGrid();
+        }
+
+        function handleApplyConfig() {
+            if (isRunning) pauseGame();
+            startPauseBtn.textContent = 'Iniciar';
+            const newRows = parseInt(rowsInput.value);
+            const newCols = parseInt(colsInput.value);
+
+            if (isNaN(newRows) || newRows < 5 || newRows > 100 ||
+                isNaN(newCols) || newCols < 5 || newCols > 100) {
+                alert("Por favor, introduce valores válidos para filas (5-100) y columnas (5-100).");
+                rowsInput.value = rows;
+                colsInput.value = cols;
+                return;
+            }
+            rows = newRows;
+            cols = newCols;
+            createGrid();
+        }
+
+        startPauseBtn.addEventListener('click', handleStartPause);
+        nextStepBtn.addEventListener('click', () => {
+            if (!isRunning) {
+                nextGeneration();
+            }
+        });
+        clearBtn.addEventListener('click', clearGrid);
+        randomBtn.addEventListener('click', randomizeGrid);
+        applyConfigBtn.addEventListener('click', handleApplyConfig);
+
+        speedSlider.addEventListener('input', (e) => {
+            speed = parseInt(e.target.value);
+            speedOutput.textContent = speed;
+            if (isRunning) {
+                clearInterval(intervalId);
+                intervalId = setInterval(nextGeneration, speed);
+            }
+        });
+
+        // Inicialización
+        loadSavedTheme(); // Cargar tema primero
+        createGrid();
+        speedOutput.textContent = speedSlider.value;
+        nextStepBtn.disabled = false;
+        applyConfigBtn.disabled = false;
+        rowsInput.disabled = false;
+        colsInput.disabled = false;
+
+    </script>
+
+</body>
+</html>

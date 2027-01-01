@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Windows XP Desktop</title>
+    <style>
+        body {
+        	background-image: url('fondo.jpg');
+    	background-repeat: no-repeat;          /* no repeticiones */
+    	background-position: center center;    /* centrada */
+    	background-size: auto 100%;            /* alto completo, ancho proporcional */
+	background-color: #000;                /* barras negras laterales */
+	font-family:"Tahoma","Geneva",sans-serif;
+	margin:0;overflow:hidden;height:100vh;
+    	user-select:none;
+        }
+
+        .desktop-icon {
+            width: 80px;
+            text-align: center;
+            margin: 20px;
+            cursor: pointer;
+            color: white;
+            text-shadow: 1px 1px 2px black;
+            float: left; /* Basic icon layout */
+        }
+
+        .desktop-icon img {
+            width: 48px;
+            height: 48px;
+            display: block;
+            margin: 0 auto 5px auto;
+        }
+
+        .window {
+            position: absolute;
+            width: 400px;
+            min-height: 200px;
+            background-color: #ECE9D8; /* XP window background */
+            border: 2px solid #005CFE; /* XP blue border */
+            box-shadow: 5px 5px 15px rgba(0,0,0,0.3);
+            display: none; /* Hidden by default */
+            flex-direction: column;
+            overflow: hidden; /* Clip content like title bar */
+        }
+
+        .window-title-bar {
+            background-color: #005CFE; /* XP blue title bar */
+            color: white;
+            padding: 5px 10px;
+            cursor: move;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 20px;
+        }
+
+        .window-title-bar .title {
+            flex-grow: 1;
+        }
+
+        .window-close-button {
+            background-color: #FF4136;
+            color: white;
+            border: 1px solid #A00000;
+            width: 20px;
+            height: 20px;
+            line-height: 18px;
+            text-align: center;
+            cursor: pointer;
+            font-family: "Marlett", "Webdings"; /* Font for 'r' as close symbol */
+        }
+        .window-close-button:hover {
+            background-color: #E00000;
+        }
+
+        .window-content {
+            padding: 10px;
+            flex-grow: 1;
+            overflow: auto; /* Allow content to scroll if needed */
+            background-color: #FFF;
+        }
+
+        /* Paint App Specific */
+        #paintCanvas {
+            border: 1px solid #ccc;
+            cursor: crosshair;
+            touch-action: none; /* Prevent scrolling on touch devices */
+        }
+        .paint-controls {
+            margin-bottom: 10px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .paint-controls input[type="color"], .paint-controls input[type="range"] {
+             vertical-align: middle;
+        }
+        .paint-controls button {
+            padding: 5px 10px;
+        }
+
+
+        /* Video Player Specific */
+        #videoPlayerContent input[type="text"] {
+            width: calc(100% - 70px);
+            padding: 5px;
+            margin-right: 5px;
+        }
+        #videoPlayerContent button {
+            padding: 5px 10px;
+        }
+        #videoFrame {
+            width: 100%;
+            height: 300px; /* Adjust as needed */
+            border: none;
+            margin-top: 10px;
+        }
+
+        /* ——— Calculator——— */
+    /* ---------- Ventana ------------ */
+    #windowCalculator{
+        width:260px;              /* ancho clásico */
+        min-height:430px;
+        background:#D4D0C8;       /* gris XP */
+        border:2px solid #0A246A; /* azul borde XP */
+        font-family:"Tahoma","Geneva",sans-serif;
+    }
+    #windowCalculator .window-content{padding:8px 8px 10px 8px;}
+
+    /* ---------- Display ------------ */
+    #calcDisplay{
+        width:100%;height:46px;
+        padding:5px 8px;
+        font:1.6em "Lucida Console",monospace;
+        text-align:right;
+        border:2px inset #A0A0A0;
+        background:#FFFFFF;
+        box-sizing:border-box;
+    }
+
+    /* ---------- Rejilla 4×6 con áreas fijas ------------ */
+    .calc-grid{
+        display:grid;
+        grid-template-columns:repeat(4,1fr);
+        grid-template-rows:repeat(6,42px);
+        grid-template-areas:
+            "MC  MR  MS  MP"
+            "BK  CE  C   DIV"
+            "SEV EIT NIN MUL"
+            "FOU FIV SIX SUB"
+            "ONE TWO THR ADD"
+            "ZER ZER DOT EQU";
+        gap:4px;margin-top:8px;
+    }
+
+    /* ---------- Botones ------------ */
+    .calc-btn{
+        border:1px solid #808080;
+        background:linear-gradient(#FCFCFC,#E6E6E6);
+        box-shadow:inset 1px 1px #FFFFFF,inset -1px -1px #404040;
+        cursor:pointer;
+        font-size:0.95em;
+    }
+    .calc-btn:active{
+        background:linear-gradient(#DCDCDC,#F8F8F8);
+        box-shadow:inset -1px -1px #FFFFFF,inset 1px 1px #404040;
+    }
+    .operator{background:linear-gradient(#F2F9FF,#DDEEFF);}
+    .memory  {font-size:0.8em;background:#E8E8E8;}
+    .equal   {font-weight:bold;background:#F7F7F7;}
+
+	/* Contenedor de iconos centrado sobre el fondo 4:3 -------------------- */
+	#desktopIcons{
+    		position:absolute;
+    		top:0;
+    	/* left será asignado por JS para que empiece justo donde arranca la imagen */
+}
+
+    </style>
+</head>
+<body>
+
+    <div id="desktopIcons">
+    <div class="desktop-icon" id="iconPaint">
+        <img src="paint-palette.png" alt="Paint Icon">
+        Paint
+    </div>
+
+    <div class="desktop-icon" id="iconVideo">
+        <img src="play-button-circled.png" alt="Video Player Icon">
+        Video Player
+    </div>
+
+    <div class="desktop-icon" id="iconCalculator">
+        <img src="calculator.png" alt="Calculator Icon">
+        Calculator
+    </div>
+
+    <!-- Paint Window -->
+    <div class="window" id="windowPaint" style="width: 520px; height: 450px;">
+        <div class="window-title-bar">
+            <span class="title">Paint</span>
+            <span class="window-close-button" data-window="windowPaint">r</span>
+        </div>
+        <div class="window-content">
+            <div class="paint-controls">
+                <label for="paintColor">Color:</label>
+                <input type="color" id="paintColor" value="#000000">
+                <label for="brushSize">Size:</label>
+                <input type="range" id="brushSize" min="1" max="20" value="5">
+                <span id="brushSizeValue">5</span>
+                <button id="clearCanvasButton">Clear</button>
+            </div>
+            <canvas id="paintCanvas" width="480" height="320"></canvas>
+        </div>
+    </div>
+
+    <!-- Video Player Window -->
+    <div class="window" id="windowVideo" style="width: 580px; height: 450px;">
+        <div class="window-title-bar">
+            <span class="title">Video Player</span>
+            <span class="window-close-button" data-window="windowVideo">r</span>
+        </div>
+        <div class="window-content" id="videoPlayerContent">
+            <input type="text" id="youtubeUrl" placeholder="Enter YouTube URL (e.g., watch?v=... or youtu.be/...)">
+            <button id="playVideoButton">Play</button>
+            <iframe id="videoFrame" src="" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        </div>
+    </div>
+
+    <!-- CALCULATOR WINDOW -->
+    <div class="window" id="windowCalculator" style="display:none;">
+    <div class="window-title-bar">
+        <span class="title">Calculator</span>
+        <span class="window-close-button" data-window="windowCalculator">r</span>
+    </div>
+
+    <div class="window-content">
+        <input id="calcDisplay" value="0" readonly>
+
+        <div class="calc-grid">
+            <!-- Memoria -->
+            <button class="calc-btn memory"   style="grid-area:MC"  data-action="MC">MC</button>
+            <button class="calc-btn memory"   style="grid-area:MR"  data-action="MR">MR</button>
+            <button class="calc-btn memory"   style="grid-area:MS"  data-action="MS">MS</button>
+            <button class="calc-btn memory"   style="grid-area:MP"  data-action="M+">M+</button>
+
+            <!-- Back / CE / C / ÷ -->
+            <button class="calc-btn"          style="grid-area:BK"  data-action="back">←</button>
+            <button class="calc-btn"          style="grid-area:CE"  data-action="CE">CE</button>
+            <button class="calc-btn"          style="grid-area:C"   data-action="C">C</button>
+            <button class="calc-btn operator" style="grid-area:DIV" data-value="/">÷</button>
+
+            <!-- 7-9, × -->
+            <button class="calc-btn"          style="grid-area:SEV" data-value="7">7</button>
+            <button class="calc-btn"          style="grid-area:EIT" data-value="8">8</button>
+            <button class="calc-btn"          style="grid-area:NIN" data-value="9">9</button>
+            <button class="calc-btn operator" style="grid-area:MUL" data-value="*">×</button>
+
+            <!-- 4-6, − -->
+            <button class="calc-btn"          style="grid-area:FOU" data-value="4">4</button>
+            <button class="calc-btn"          style="grid-area:FIV" data-value="5">5</button>
+            <button class="calc-btn"          style="grid-area:SIX" data-value="6">6</button>
+            <button class="calc-btn operator" style="grid-area:SUB" data-value="-">−</button>
+
+            <!-- 1-3, + -->
+            <button class="calc-btn"          style="grid-area:ONE" data-value="1">1</button>
+            <button class="calc-btn"          style="grid-area:TWO" data-value="2">2</button>
+            <button class="calc-btn"          style="grid-area:THR" data-value="3">3</button>
+            <button class="calc-btn operator" style="grid-area:ADD" data-value="+">+</button>
+
+            <!-- 0, ., = -->
+            <button class="calc-btn"          style="grid-area:ZER" data-value="0">0</button>
+            <button class="calc-btn"          style="grid-area:DOT" data-value=".">.</button>
+            <button class="calc-btn equal"    style="grid-area:EQU" data-action="=">=</button>
+        </div>
+    </div>
+</div>
+
+    <script>
+        let highestZIndex = 1;
+        let activeWindow = null;
+        let offsetX, offsetY;
+
+        // --- Window Management ---
+        function openWindow(windowId, top = 50, left = 50) {
+            const windowEl = document.getElementById(windowId);
+            if (!windowEl) return;
+
+            windowEl.style.display = 'flex'; // Use flex for internal layout
+            windowEl.style.top = `${top}px`;
+            windowEl.style.left = `${left}px`;
+            bringToFront(windowEl);
+        }
+
+        function closeWindow(windowId) {
+            const windowEl = document.getElementById(windowId);
+            if (windowEl) {
+                windowEl.style.display = 'none';
+                if (windowId === 'windowVideo') { // Stop video when closing
+                    document.getElementById('videoFrame').src = '';
+                }
+            }
+        }
+
+        function bringToFront(windowEl) {
+            highestZIndex++;
+            windowEl.style.zIndex = highestZIndex;
+        }
+
+        document.querySelectorAll('.window-title-bar').forEach(titleBar => {
+            titleBar.addEventListener('mousedown', (e) => {
+                if (e.target.classList.contains('window-close-button')) return; // Don't drag if close button clicked
+
+                activeWindow = titleBar.parentElement;
+                bringToFront(activeWindow);
+                offsetX = e.clientX - activeWindow.offsetLeft;
+                offsetY = e.clientY - activeWindow.offsetTop;
+
+                document.addEventListener('mousemove', dragWindow);
+                document.addEventListener('mouseup', stopDrag);
+            });
+        });
+        
+        // Add mousedown to window body to bring to front
+        document.querySelectorAll('.window').forEach(win => {
+            win.addEventListener('mousedown', () => {
+                bringToFront(win);
+            });
+        });
+
+
+        function dragWindow(e) {
+            if (!activeWindow) return;
+            let newX = e.clientX - offsetX;
+            let newY = e.clientY - offsetY;
+
+            // Prevent dragging outside viewport (basic clamping)
+            const maxX = window.innerWidth - activeWindow.offsetWidth;
+            const maxY = window.innerHeight - activeWindow.offsetHeight;
+
+            activeWindow.style.left = `${Math.max(0, Math.min(newX, maxX))}px`;
+            activeWindow.style.top = `${Math.max(0, Math.min(newY, maxY))}px`;
+        }
+
+        function stopDrag() {
+            document.removeEventListener('mousemove', dragWindow);
+            document.removeEventListener('mouseup', stopDrag);
+            activeWindow = null;
+        }
+
+        // --- Icon Click Handlers ---
+        document.getElementById('iconPaint').addEventListener('click', () => openWindow('windowPaint', 60, 60));
+        document.getElementById('iconVideo').addEventListener('click', () => openWindow('windowVideo', 100, 100));
+        document.getElementById('iconCalculator').addEventListener('click', () => openWindow('windowCalculator', 140, 140));
+
+        // --- Close Button Handlers ---
+        document.querySelectorAll('.window-close-button').forEach(button => {
+            button.addEventListener('click', (e) => {
+                closeWindow(e.target.dataset.window);
+            });
+        });
+
+        // --- Paint App Logic ---
+        const paintCanvas = document.getElementById('paintCanvas');
+        const paintCtx = paintCanvas.getContext('2d');
+        const paintColorPicker = document.getElementById('paintColor');
+        const brushSizeSlider = document.getElementById('brushSize');
+        const brushSizeValue = document.getElementById('brushSizeValue');
+        const clearCanvasButton = document.getElementById('clearCanvasButton');
+        let isPainting = false;
+        let lastX = 0;
+        let lastY = 0;
+
+        function getMousePos(canvas, evt) {
+            const rect = canvas.getBoundingClientRect();
+            // Adjust for touch events
+            const clientX = evt.clientX || (evt.touches && evt.touches[0].clientX);
+            const clientY = evt.clientY || (evt.touches && evt.touches[0].clientY);
+            return {
+                x: clientX - rect.left,
+                y: clientY - rect.top
+            };
+        }
+        
+        function startPaint(e) {
+            isPainting = true;
+            const pos = getMousePos(paintCanvas, e);
+            [lastX, lastY] = [pos.x, pos.y];
+            e.preventDefault(); // Prevent scrolling on touch
+        }
+
+        function drawPaint(e) {
+            if (!isPainting) return;
+            const pos = getMousePos(paintCanvas, e);
+            paintCtx.beginPath();
+            paintCtx.strokeStyle = paintColorPicker.value;
+            paintCtx.lineWidth = brushSizeSlider.value;
+            paintCtx.lineCap = 'round';
+            paintCtx.moveTo(lastX, lastY);
+            paintCtx.lineTo(pos.x, pos.y);
+            paintCtx.stroke();
+            [lastX, lastY] = [pos.x, pos.y];
+            e.preventDefault(); // Prevent scrolling on touch
+        }
+
+        function stopPaint() {
+            if (!isPainting) return;
+            isPainting = false;
+            paintCtx.beginPath(); // Reset path
+        }
+        
+        paintCanvas.addEventListener('mousedown', startPaint);
+        paintCanvas.addEventListener('mousemove', drawPaint);
+        paintCanvas.addEventListener('mouseup', stopPaint);
+        paintCanvas.addEventListener('mouseout', stopPaint); // Stop if mouse leaves canvas
+
+        // Touch events for basic mobile support
+        paintCanvas.addEventListener('touchstart', startPaint);
+        paintCanvas.addEventListener('touchmove', drawPaint);
+        paintCanvas.addEventListener('touchend', stopPaint);
+        paintCanvas.addEventListener('touchcancel', stopPaint);
+
+
+        brushSizeSlider.addEventListener('input', (e) => {
+            brushSizeValue.textContent = e.target.value;
+        });
+
+        clearCanvasButton.addEventListener('click', () => {
+            paintCtx.clearRect(0, 0, paintCanvas.width, paintCanvas.height);
+        });
+
+
+        // --- Video Player Logic ---
+        const youtubeUrlInput = document.getElementById('youtubeUrl');
+        const playVideoButton = document.getElementById('playVideoButton');
+        const videoFrame = document.getElementById('videoFrame');
+
+        playVideoButton.addEventListener('click', () => {
+            let url = youtubeUrlInput.value.trim();
+            if (url) {
+                let videoId = '';
+                if (url.includes('youtube.com/watch?v=')) {
+                    videoId = new URL(url).searchParams.get('v');
+                } else if (url.includes('youtu.be/')) {
+                    videoId = url.split('youtu.be/')[1].split('?')[0].split('&')[0];
+                }
+                
+                if (videoId) {
+                    videoFrame.src = `https://www.youtube.com/embed/${videoId}?autoplay=1`;
+                } else {
+                    alert('Invalid YouTube URL. Please use format like "youtube.com/watch?v=VIDEO_ID" or "youtu.be/VIDEO_ID"');
+                    videoFrame.src = '';
+                }
+            } else {
+                 videoFrame.src = '';
+            }
+        });
+
+        /* ---------- CALCULATOR LOGIC (mejorada con memoria) ---------------------- */
+	/* =========================================================
+   CALCULATOR LOGIC (XP version) – neg-space programming
+   ========================================================= */
+(() => {
+    const display = document.getElementById('calcDisplay');  // nuevo id
+    let expr   = '';     // cadena con la expresión en curso
+    let memory = 0;      // registro de memoria simple
+    const ops  = ['+','-','*','/'];
+
+    const update = () => { display.value = expr || '0'; };
+
+    const safeEval = s => Function('"use strict";return('+s+')')();
+
+    function clickHandler (ev) {
+        const btn    = ev.target.closest('.calc-btn');   // tolera clics en hijos
+        if (!btn) return;
+
+        const val    = btn.dataset.value;
+        const action = btn.dataset.action;
+
+        /* -------- acciones especiales -------- */
+        if (action) {
+            switch (action) {
+                case 'C'  : expr = ''; break;
+                case 'CE' : expr = expr.replace(/([^\+\-\*\/]+)$/, ''); break;
+                case 'back': expr = expr.slice(0, -1); break;
+                case '='  :
+                    try   { expr = String(safeEval(expr || '0')); }
+                    catch { expr = 'Error'; }
+                    break;
+                /* memoria */
+                case 'MC' : memory = 0; break;
+                case 'MR' : expr += String(memory); break;
+                case 'MS' :
+                    try   { memory = Number(safeEval(expr || '0')); }
+                    catch { /* ignore */ }
+                    break;
+                case 'M+':
+                    try   { memory += Number(safeEval(expr || '0')); }
+                    catch { /* ignore */ }
+                    break;
+            }
+        }
+        /* -------- valores numéricos / operadores -------- */
+        else if (val !== undefined) {
+            const last = expr.slice(-1);
+            if (ops.includes(val)) {
+                if (expr === '' && val !== '-') { update(); return; } // no iniciar con op salvo '−'
+                if (ops.includes(last)) expr = expr.slice(0, -1);     // sustituir op duplicado
+            }
+            if (val === '.' && last === '.') { update(); return; }    // doble punto
+            expr += val;
+        }
+        update();
+    }
+
+    /* binding */
+    document.querySelectorAll('#windowCalculator .calc-btn')
+            .forEach(b => b.addEventListener('click', clickHandler));
+
+    update(); // estado inicial
+})();
+
+/* ======================================================================
+   Reposicionamiento de iconos para fondo 4:3 con barras laterales
+   ====================================================================== */
+(() => {
+    const iconsContainer = document.getElementById('desktopIcons');
+    if (!iconsContainer) return;
+
+    const IMG_RATIO = 4 / 3;        // relación de aspecto del fondo
+    const INNER_MARGIN = 20;        // separación deseada desde el borde de la imagen
+
+    function repositionIcons(){
+        const vh = window.innerHeight;
+        const imgWidth = vh * IMG_RATIO;               // ancho que ocupa la imagen
+        const sideGap  = Math.max(0, (window.innerWidth - imgWidth) / 2);
+
+        // Coloca el contenedor justo después de la banda negra izquierda
+        iconsContainer.style.left = `${sideGap + INNER_MARGIN}px`;
+    }
+
+    window.addEventListener('resize', repositionIcons);
+    repositionIcons(); // llamada inicial
+})();
+
+    </script>
+</body>
+</html>
